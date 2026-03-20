@@ -1,0 +1,16 @@
+# Core dependencies needed for Airflow tasks
+httpx>=0.28.1
+sqlalchemy>=1.4.36,<2.0.0
+pydantic>=2.0.0,<3.0.0
+pydantic-settings>=2.8.1
+python-dateutil>=2.9.0.post0
+
+# PDF processing dependencies
+docling>=2.43.0
+beautifulsoup4>=4.12.0
+
+# Search engine dependencies
+opensearch-py>=3.0.0
+
+# Database drivers
+psycopg2-binary>=2.9.10
