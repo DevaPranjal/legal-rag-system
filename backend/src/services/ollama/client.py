@@ -144,5 +144,7 @@ class OllamaClient:
             base_url=self.host,
             model=model or self.model,
             temperature=temperature,
+            num_ctx=8192,
+            timeout=self.timeout,
             **kwargs,
         )

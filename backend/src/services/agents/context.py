@@ -1,15 +1,12 @@
 """Runtime context for agent nodes."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional
+from typing import Any, Optional
 
 from src.services.embeddings.jina_client import JinaEmbeddingsClient
 from src.services.langfuse.client import LangfuseTracer
 from src.services.ollama.client import OllamaClient
 from src.services.opensearch.client import OpenSearchClient
-
-if TYPE_CHECKING:
-    from langfuse._client.span import LangfuseSpan
 
 
 @dataclass
@@ -23,7 +20,7 @@ class Context:
     :param opensearch_client: Client for document search
     :param embeddings_client: Client for embeddings
     :param langfuse_tracer: Optional tracer for observability
-    :param trace: Current Langfuse trace object (if enabled)
+    :param trace: Current Langfuse trace object (StatefulTraceClient if enabled)
     :param langfuse_enabled: Whether Langfuse tracing is enabled
     :param model_name: Model to use for LLM calls
     :param temperature: Temperature for generation
@@ -36,7 +33,7 @@ class Context:
     opensearch_client: OpenSearchClient
     embeddings_client: JinaEmbeddingsClient
     langfuse_tracer: Optional[LangfuseTracer] = None
-    trace: Optional["LangfuseSpan"] = None
+    trace: Optional[Any] = None
     langfuse_enabled: bool = False
     model_name: str = "llama3.2:1b"
     temperature: float = 0.0

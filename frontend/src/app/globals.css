@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 11 15 25; /* #0B0F19 */
+  --foreground: 243 244 246; /* #f3f4f6 */
+  --card: 19 27 46; /* #131B2E */
+  --card-foreground: 243 244 246;
+  --border: 30 41 59; /* #1E293B */
+  --primary: 99 102 241; /* #6366f1 - Indigo-500 */
+  --primary-hover: 79 70 229; /* #4f46e5 - Indigo-600 */
+}
+
+body {
+  color: rgb(var(--foreground));
+  background-color: rgb(var(--background));
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbar for premium feel */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.5);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+/* Custom subtle animations */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-in {
+  animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out forwards;
+}
+
+@keyframes pulseGlowing {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(1.05);
+  }
+}
+
+.animate-glow {
+  animation: pulseGlowing 4s infinite ease-in-out;
+}
+
+/* Legal grid background pattern */
+.legal-grid-bg {
+  background-image: 
+    linear-gradient(rgba(99, 102, 241, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Markdown styling inside message bubbles */
+.prose-legal {
+  font-size: 0.95rem;
+  line-height: 1.625;
+}
+
+.prose-legal p {
+  margin-bottom: 0.75rem;
+}
+
+.prose-legal p:last-child {
+  margin-bottom: 0;
+}
+
+.prose-legal ul, .prose-legal ol {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding-left: 1.5rem;
+}
+
+.prose-legal ul {
+  list-style-type: disc;
+}
+
+.prose-legal ol {
+  list-style-type: decimal;
+}
+
+.prose-legal li {
+  margin-bottom: 0.25rem;
+}
+
+.prose-legal strong {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.prose-legal blockquote {
+  border-left: 3px solid rgb(var(--primary));
+  padding-left: 1rem;
+  font-style: italic;
+  color: #94a3b8;
+  margin: 0.75rem 0;
+}
+
+.prose-legal code {
+  background-color: rgba(30, 41, 59, 0.6);
+  padding: 0.125rem 0.25rem;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.875rem;
+  color: #f43f5e; /* Rose-500 */
+}

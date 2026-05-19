@@ -56,6 +56,7 @@ class LangfuseTracer:
 
         Args:
             name: Name for the trace
+            input: Input data for the trace (query text, etc.)
             user_id: Optional user identifier
             session_id: Optional session identifier
             metadata: Additional metadata to attach
@@ -68,12 +69,11 @@ class LangfuseTracer:
             return None
 
         try:
-            # Langfuse v3 doesn't have .trace() method, we create a top-level span and update the trace
-            trace_obj = self.client.start_span(
+            # Use Langfuse v3 trace() to create a proper top-level trace
+            # This sets name, input, user_id etc. directly on the trace object
+            trace_obj = self.client.trace(
                 name=name,
                 input=input,
-            )
-            trace_obj.update_trace(
                 user_id=user_id,
                 session_id=session_id,
                 metadata=metadata or {},
@@ -93,6 +93,9 @@ class LangfuseTracer:
     ):
         """
         End a trace with output and metadata.
+
+        Traces in Langfuse v3 are updated via .update() — they don't have
+        an .end() method (only spans do).
 
         Args:
             trace: Trace object from create_trace()
@@ -114,9 +117,6 @@ class LangfuseTracer:
 
             if update_data:
                 trace.update(**update_data)
-            
-            # End the root span representing the trace
-            trace.end()
         except Exception as e:
             logger.error(f"Error ending trace: {e}")
 
@@ -286,13 +286,18 @@ class LangfuseTracer:
         Get the current trace ID from Langfuse context or trace object.
 
         Args:
-            trace: Optional LangfuseSpan object to get trace ID from
+            trace: Optional trace object (StatefulTraceClient) to get ID from
 
         Returns:
             Trace ID string or None if trace is disabled
         """
-        if trace and hasattr(trace, "trace_id"):
-            return trace.trace_id
+        if trace:
+            # StatefulTraceClient stores its ID in the .id attribute
+            if hasattr(trace, "id"):
+                return trace.id
+            # Fallback for span objects which store parent trace ID in .trace_id
+            if hasattr(trace, "trace_id"):
+                return trace.trace_id
             
         if not self.client:
             return None

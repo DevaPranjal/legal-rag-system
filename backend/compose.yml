@@ -301,7 +301,7 @@ services:
       LANGFUSE_INIT_PROJECT_NAME: "Legal RAG"
       LANGFUSE_INIT_USER_EMAIL: "admin@example.com"
       LANGFUSE_INIT_USER_NAME: "Admin User"
-      LANGFUSE_INIT_USER_PASSWORD: "admin123"
+      LANGFUSE_INIT_USER_PASSWORD: "admin@123"
     healthcheck:
       test: [ "CMD-SHELL", "curl -f http://localhost:3000/api/public/health || exit 1" ]
       interval: 30s
@@ -382,7 +382,6 @@ volumes:
   redis_data:
   langfuse_v3_postgres_data:
   langfuse_v3_minio_data:
-
 
 networks:
   legal-rag-network:
