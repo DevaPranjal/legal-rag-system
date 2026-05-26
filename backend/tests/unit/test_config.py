@@ -49,7 +49,6 @@ class TestSettings:
             with patch.dict(os.environ, {"POSTGRES_DATABASE_URL": "mysql://invalid"}):
                 Settings()
 
-    def test_ollama_settings(self, mock_settings):
-        """Test Ollama settings."""
-        assert mock_settings.ollama_model == "llama3.2:1b"
-        assert mock_settings.ollama_timeout == 300
+    def test_groq_settings(self, mock_settings):
+        """Test Groq settings."""
+        assert mock_settings.groq_model == "llama-3.3-70b-versatile"

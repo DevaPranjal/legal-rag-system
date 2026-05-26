@@ -10,7 +10,7 @@ from langgraph.prebuilt import ToolNode, tools_condition
 
 from src.services.embeddings.jina_client import JinaEmbeddingsClient
 from src.services.langfuse.client import LangfuseTracer
-from src.services.ollama.client import OllamaClient
+from src.services.groq.client import GroqClient
 from src.services.opensearch.client import OpenSearchClient
 
 from .config import GraphConfig
@@ -52,7 +52,7 @@ class AgenticLegalRAGService:
     def __init__(
         self,
         opensearch_client: OpenSearchClient,
-        ollama_client: OllamaClient,
+        groq_client: GroqClient,
         embeddings_client: JinaEmbeddingsClient,
         langfuse_tracer: Optional[LangfuseTracer] = None,
         graph_config: Optional[GraphConfig] = None,
@@ -60,13 +60,13 @@ class AgenticLegalRAGService:
         """Initialize agentic legal RAG service.
 
         :param opensearch_client: Client for document search
-        :param ollama_client: Client for LLM generation
+        :param groq_client: Client for LLM generation
         :param embeddings_client: Client for embeddings
         :param langfuse_tracer: Optional Langfuse tracer
         :param graph_config: Configuration for graph execution
         """
         self.opensearch = opensearch_client
-        self.ollama = ollama_client
+        self.groq = groq_client
         self.embeddings = embeddings_client
         self.langfuse_tracer = langfuse_tracer
         self.graph_config = graph_config or GraphConfig()
@@ -256,7 +256,7 @@ class AgenticLegalRAGService:
 
         # Runtime context (dependencies)
         runtime_context = Context(
-            ollama_client=self.ollama,
+            groq_client=self.groq,
             opensearch_client=self.opensearch,
             embeddings_client=self.embeddings,
             langfuse_tracer=self.langfuse_tracer,

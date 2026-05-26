@@ -8,7 +8,6 @@ import pytest
 # Set test environment variables before importing settings
 os.environ.setdefault("POSTGRES_DATABASE_URL", "postgresql://test:test@localhost:5432/test_db")
 os.environ.setdefault("OPENSEARCH__HOST", "http://localhost:9200")
-os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 os.environ.setdefault("JINA_API_KEY", "test_jina_key")
 os.environ.setdefault("REDIS__HOST", "localhost")
 
@@ -20,7 +19,6 @@ def mock_settings():
     with patch.dict(os.environ, {
         "POSTGRES_DATABASE_URL": "postgresql://test:test@localhost:5432/test_db",
         "OPENSEARCH__HOST": "http://localhost:9200",
-        "OLLAMA_HOST": "http://localhost:11434",
         "JINA_API_KEY": "test_key",
     }):
         return Settings()
@@ -55,12 +53,12 @@ def mock_opensearch_client():
 
 
 @pytest.fixture
-def mock_ollama_client():
-    """Create a mock Ollama client."""
+def mock_groq_client():
+    """Create a mock Groq client."""
     client = AsyncMock()
     client.health_check.return_value = True
     client.generate.return_value = "Based on Smith v. Jones, the court established..."
-    client.model = "llama3.2:1b"
+    client.model = "llama-3.3-70b-versatile"
     return client
 
 

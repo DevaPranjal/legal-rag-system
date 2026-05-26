@@ -110,10 +110,10 @@ class LangfuseSettings(BaseConfigSettings):
 
     public_key: str = ""
     secret_key: str = ""
-    host: str = "http://localhost:3001"  # Langfuse web UI port from compose.yml
+    host: str = "https://cloud.langfuse.com"  # Langfuse Cloud free tier; override for self-hosted
     enabled: bool = True
-    flush_at: int = 15
-    flush_interval: float = 1.0
+    flush_at: int = 1
+    flush_interval: float = 0.5
     max_retries: int = 3
     timeout: int = 30
     debug: bool = False
@@ -151,9 +151,8 @@ class Settings(BaseConfigSettings):
     postgres_pool_size: int = 20
     postgres_max_overflow: int = 0
 
-    ollama_host: str = "http://localhost:11434"
-    ollama_model: str = "llama3.2:1b"
-    ollama_timeout: int = 300
+    groq_api_key: str = ""
+    groq_model: str = "llama-3.3-70b-versatile"
 
     # Jina AI embeddings configuration
     jina_api_key: str = ""

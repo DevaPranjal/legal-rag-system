@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "⚖️ Legal RAG Q&A System",
-  description: "Enterprise-grade legal research assistant powered by OpenSearch, ollama, and court opinions.",
+  description: "Enterprise-grade legal research assistant powered by OpenSearch, Groq, and court opinions.",
   icons: {
     icon: "/favicon.ico",
   },

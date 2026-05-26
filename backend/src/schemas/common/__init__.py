@@ -18,8 +18,8 @@ from src.schemas.indexing.models import ChunkMetadata, TextChunk
 # Legal document schemas
 from src.schemas.legal.document import LegalDocumentMetadata, OpinionCluster, OpinionResult
 
-# Ollama schemas
-from src.schemas.ollama import RAGResponse
+# RAG schemas
+from src.schemas.rag import RAGResponse
 
 # PDF Parser schemas
 from src.schemas.pdf_parser.models import ParsedLegalDocument
@@ -45,7 +45,7 @@ __all__ = [
     "LegalDocumentMetadata",
     "OpinionResult",
     "OpinionCluster",
-    # Ollama
+    # RAG
     "RAGResponse",
     # PDF Parser
     "ParsedLegalDocument",

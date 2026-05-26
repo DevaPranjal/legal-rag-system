@@ -1,4 +1,4 @@
-"""Pydantic models for Ollama structured outputs."""
+"""Pydantic models for RAG structured outputs."""
 
 from typing import List, Optional
 

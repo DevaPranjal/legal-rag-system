@@ -59,7 +59,7 @@ async def ainvoke_rewrite_query_step(
         rewrite_prompt = REWRITE_QUERY_PROMPT.format(query=original_query)
 
         # Get LLM from runtime context
-        llm = runtime.context.ollama_client.get_langchain_model(
+        llm = runtime.context.groq_client.get_langchain_model(
             model=runtime.context.model_name,
             temperature=0.3,  # Slightly higher temperature for creativity
         )

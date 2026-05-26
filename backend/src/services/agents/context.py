@@ -5,7 +5,7 @@ from typing import Any, Optional
 
 from src.services.embeddings.jina_client import JinaEmbeddingsClient
 from src.services.langfuse.client import LangfuseTracer
-from src.services.ollama.client import OllamaClient
+from src.services.groq.client import GroqClient
 from src.services.opensearch.client import OpenSearchClient
 
 
@@ -16,11 +16,11 @@ class Context:
     This contains immutable dependencies that nodes need but don't modify.
     Used with LangGraph's context_schema for type-safe dependency injection.
 
-    :param ollama_client: Client for LLM generation
+    :param groq_client: Client for LLM generation
     :param opensearch_client: Client for document search
     :param embeddings_client: Client for embeddings
     :param langfuse_tracer: Optional tracer for observability
-    :param trace: Current Langfuse trace object (StatefulTraceClient if enabled)
+    :param trace: Current Langfuse root span object (LangfuseSpan if enabled)
     :param langfuse_enabled: Whether Langfuse tracing is enabled
     :param model_name: Model to use for LLM calls
     :param temperature: Temperature for generation
@@ -29,13 +29,13 @@ class Context:
     :param guardrail_threshold: Threshold for guardrail validation (0-100)
     """
 
-    ollama_client: OllamaClient
+    groq_client: GroqClient
     opensearch_client: OpenSearchClient
     embeddings_client: JinaEmbeddingsClient
     langfuse_tracer: Optional[LangfuseTracer] = None
     trace: Optional[Any] = None
     langfuse_enabled: bool = False
-    model_name: str = "llama3.2:1b"
+    model_name: str = "llama-3.3-70b-versatile"
     temperature: float = 0.0
     top_k: int = 5
     max_retrieval_attempts: int = 2

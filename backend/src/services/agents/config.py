@@ -27,7 +27,7 @@ class GraphConfig(BaseModel):
 
     max_retrieval_attempts: int = 2
     guardrail_threshold: int = 60
-    model: str = "llama3.2:1b"
+    model: str = "llama-3.3-70b-versatile"
     temperature: float = 0.0
     top_k: int = 5
     use_hybrid: bool = True

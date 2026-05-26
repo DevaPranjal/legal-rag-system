@@ -6,13 +6,13 @@ from src.services.agents.agentic_rag import AgenticLegalRAGService
 from src.services.agents.config import GraphConfig
 from src.services.embeddings.jina_client import JinaEmbeddingsClient
 from src.services.langfuse.client import LangfuseTracer
-from src.services.ollama.client import OllamaClient
+from src.services.groq.client import GroqClient
 from src.services.opensearch.client import OpenSearchClient
 
 
 def make_agentic_rag_service(
     opensearch_client: OpenSearchClient,
-    ollama_client: OllamaClient,
+    groq_client: GroqClient,
     embeddings_client: JinaEmbeddingsClient,
     langfuse_tracer: Optional[LangfuseTracer] = None,
     graph_config: Optional[GraphConfig] = None,
@@ -20,7 +20,7 @@ def make_agentic_rag_service(
     """Create AgenticLegalRAGService instance.
 
     :param opensearch_client: OpenSearch client for document search
-    :param ollama_client: Ollama client for LLM generation
+    :param groq_client: Groq client for LLM generation
     :param embeddings_client: Jina embeddings client
     :param langfuse_tracer: Optional Langfuse tracer for observability
     :param graph_config: Optional graph configuration
@@ -28,7 +28,7 @@ def make_agentic_rag_service(
     """
     return AgenticLegalRAGService(
         opensearch_client=opensearch_client,
-        ollama_client=ollama_client,
+        groq_client=groq_client,
         embeddings_client=embeddings_client,
         langfuse_tracer=langfuse_tracer,
         graph_config=graph_config,

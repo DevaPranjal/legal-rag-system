@@ -10,7 +10,7 @@ from src.services.cache.client import CacheClient
 from src.services.embeddings.jina_client import JinaEmbeddingsClient
 from src.services.langfuse.client import LangfuseTracer
 from src.services.legal.client import LegalClient
-from src.services.ollama.client import OllamaClient
+from src.services.groq.client import GroqClient
 from src.services.opensearch.client import OpenSearchClient
 from src.services.pdf_parser.parser import PDFParserService
 from src.services.agents.agentic_rag import AgenticLegalRAGService
@@ -60,9 +60,9 @@ def get_embeddings_service(request: Request) -> JinaEmbeddingsClient:
     return request.app.state.embeddings_service
 
 
-def get_ollama_client(request: Request) -> OllamaClient:
-    """Get Ollama client from the request state."""
-    return request.app.state.ollama_client
+def get_groq_client(request: Request) -> GroqClient:
+    """Get Groq client from the request state."""
+    return request.app.state.groq_client
 
 
 def get_langfuse_tracer(request: Request) -> LangfuseTracer:
@@ -83,26 +83,26 @@ OpenSearchDep = Annotated[OpenSearchClient, Depends(get_opensearch_client)]
 LegalClientDep = Annotated[LegalClient, Depends(get_legal_client)]
 PDFParserDep = Annotated[PDFParserService, Depends(get_pdf_parser)]
 EmbeddingsDep = Annotated[JinaEmbeddingsClient, Depends(get_embeddings_service)]
-OllamaDep = Annotated[OllamaClient, Depends(get_ollama_client)]
+GroqDep = Annotated[GroqClient, Depends(get_groq_client)]
 LangfuseDep = Annotated[LangfuseTracer, Depends(get_langfuse_tracer)]
 CacheDep = Annotated[CacheClient | None, Depends(get_cache_client)]
 
 
 def get_agentic_rag_service(
     opensearch: OpenSearchDep,
-    ollama: OllamaDep,
+    groq: GroqDep,
     embeddings: EmbeddingsDep,
     langfuse: LangfuseDep,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AgenticLegalRAGService:
     """Get agentic RAG service."""
     graph_config = GraphConfig(
-        model=settings.ollama_model,
+        model=settings.groq_model,
         settings=settings,
     )
     return make_agentic_rag_service(
         opensearch_client=opensearch,
-        ollama_client=ollama,
+        groq_client=groq,
         embeddings_client=embeddings,
         langfuse_tracer=langfuse,
         graph_config=graph_config,

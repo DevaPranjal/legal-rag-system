@@ -7,9 +7,9 @@ from typing import Dict, List
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
-from src.dependencies import CacheDep, EmbeddingsDep, LangfuseDep, OllamaDep, OpenSearchDep
+from src.dependencies import CacheDep, EmbeddingsDep, LangfuseDep, GroqDep, OpenSearchDep
 from src.schemas.api.ask import AskRequest, AskResponse
-from src.services.ollama.prompts import LEGAL_RAG_SYSTEM_PROMPT, format_legal_rag_prompt
+from src.services.groq.prompts import LEGAL_RAG_SYSTEM_PROMPT, format_legal_rag_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +87,7 @@ async def ask_legal_question(
     request: AskRequest,
     opensearch_client: OpenSearchDep,
     embeddings_service: EmbeddingsDep,
-    ollama_client: OllamaDep,
+    groq_client: GroqDep,
     langfuse_tracer: LangfuseDep,
     cache_client: CacheDep,
 ):
@@ -117,7 +117,7 @@ async def ask_legal_question(
                 "question": request.question,
                 "top_k": request.top_k,
                 "use_hybrid": request.use_hybrid,
-                "model": request.model or ollama_client.model,
+                "model": request.model or groq_client.model,
             },
         )
 
@@ -149,12 +149,12 @@ async def ask_legal_question(
                 question=request.question,
                 answer=error_message,
                 sources=[],
-                model=request.model or ollama_client.model,
+                model=request.model or groq_client.model,
             )
 
         # Format prompt
         prompt = format_legal_rag_prompt(request.question, chunks)
-        model = request.model or ollama_client.model
+        model = request.model or groq_client.model
 
         # Generate answer with tracing
         generation_span = None
@@ -166,7 +166,7 @@ async def ask_legal_question(
                 metadata={"model": model},
             )
 
-        answer = await ollama_client.generate(
+        answer = await groq_client.generate(
             prompt=prompt,
             system=LEGAL_RAG_SYSTEM_PROMPT,
             model=model,
@@ -232,7 +232,7 @@ async def stream_legal_answer(
     request: AskRequest,
     opensearch_client: OpenSearchDep,
     embeddings_service: EmbeddingsDep,
-    ollama_client: OllamaDep,
+    groq_client: GroqDep,
     langfuse_tracer: LangfuseDep,
     cache_client: CacheDep,
 ):
@@ -258,7 +258,7 @@ async def stream_legal_answer(
                 "question": request.question,
                 "top_k": request.top_k,
                 "use_hybrid": request.use_hybrid,
-                "model": request.model or ollama_client.model,
+                "model": request.model or groq_client.model,
                 "cached": cached_result is not None,
             },
         )
@@ -323,7 +323,7 @@ async def stream_legal_answer(
 
         # Format prompt
         prompt = format_legal_rag_prompt(request.question, chunks)
-        model = request.model or ollama_client.model
+        model = request.model or groq_client.model
 
         # Build sources
         sources = [
@@ -355,7 +355,7 @@ async def stream_legal_answer(
             token_count = 0
             full_answer = ""  # Collect full answer for caching
             # Stream answer tokens
-            async for token in ollama_client.generate_stream(
+            async for token in groq_client.generate_stream(
                 prompt=prompt,
                 system=LEGAL_RAG_SYSTEM_PROMPT,
                 model=model,

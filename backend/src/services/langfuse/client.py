@@ -9,7 +9,12 @@ logger = logging.getLogger(__name__)
 
 
 class LangfuseTracer:
-    """Wrapper for Langfuse v3 tracing client with CallbackHandler support."""
+    """Wrapper for Langfuse v3 tracing client with CallbackHandler support.
+
+    In Langfuse v3, tracing is built on OpenTelemetry. The old client.trace()
+    method has been replaced with start_as_current_span() and start_span().
+    This wrapper provides a stable API for the rest of the application.
+    """
 
     def __init__(self, settings: Settings):
         self.settings = settings.langfuse
@@ -18,8 +23,7 @@ class LangfuseTracer:
 
         if self.settings.enabled and self.settings.public_key and self.settings.secret_key:
             try:
-                # Initialize Langfuse v3 singleton client
-                # Configuration moved to client initialization (not handler)
+                # Initialize Langfuse v3 client
                 self.client = Langfuse(
                     public_key=self.settings.public_key,
                     secret_key=self.settings.secret_key,
@@ -52,7 +56,11 @@ class LangfuseTracer:
         tags: Optional[list[str]] = None,
     ):
         """
-        Create a new trace for tracking a request.
+        Create a new trace by starting a root span.
+
+        In Langfuse v3, traces are created implicitly when you start the first
+        span. We use start_span() (not start_as_current_span) to avoid relying
+        on async context propagation issues in FastAPI/LangGraph.
 
         Args:
             name: Name for the trace
@@ -63,23 +71,34 @@ class LangfuseTracer:
             tags: Optional tags for the trace
 
         Returns:
-            Trace object if Langfuse is enabled, None otherwise
+            LangfuseSpan object if Langfuse is enabled, None otherwise
         """
         if not self.client:
             return None
 
         try:
-            # Use Langfuse v3 trace() to create a proper top-level trace
-            # This sets name, input, user_id etc. directly on the trace object
-            trace_obj = self.client.trace(
+            # In v3, start_span creates a span (and implicitly a trace).
+            # We use this as our "root span" which acts like the old trace object.
+            root_span = self.client.start_span(
                 name=name,
                 input=input,
-                user_id=user_id,
-                session_id=session_id,
                 metadata=metadata or {},
-                tags=tags,
             )
-            return trace_obj
+
+            # Set trace-level attributes (user_id, session_id, tags)
+            # via update_trace on the root span
+            trace_updates = {}
+            if user_id:
+                trace_updates["user_id"] = user_id
+            if session_id:
+                trace_updates["session_id"] = session_id
+            if tags:
+                trace_updates["tags"] = tags
+
+            if trace_updates:
+                root_span.update_trace(**trace_updates)
+
+            return root_span
         except Exception as e:
             logger.error(f"Error creating trace: {e}")
             return None
@@ -92,13 +111,10 @@ class LangfuseTracer:
         level: Optional[str] = None,
     ):
         """
-        End a trace with output and metadata.
-
-        Traces in Langfuse v3 are updated via .update() — they don't have
-        an .end() method (only spans do).
+        End a trace (root span) with output and metadata.
 
         Args:
-            trace: Trace object from create_trace()
+            trace: Root span object from create_trace()
             output: Operation output
             metadata: Additional metadata to attach
             level: Log level (e.g., "ERROR", "WARNING")
@@ -117,6 +133,7 @@ class LangfuseTracer:
 
             if update_data:
                 trace.update(**update_data)
+            trace.end()
         except Exception as e:
             logger.error(f"Error ending trace: {e}")
 
@@ -128,16 +145,19 @@ class LangfuseTracer:
         metadata: Optional[Dict[str, Any]] = None,
     ):
         """
-        Create a span within a trace.
+        Create a child span within a trace (root span).
+
+        In v3, child spans are created from parent span objects
+        using parent_span.start_span().
 
         Args:
-            trace: Parent trace object
+            trace: Parent span object (root span from create_trace)
             name: Name for this span
             input_data: Input to this operation
             metadata: Additional metadata
 
         Returns:
-            Span object if successful, None otherwise
+            LangfuseSpan object if successful, None otherwise
         """
         if not trace:
             return None
@@ -189,23 +209,16 @@ class LangfuseTracer:
 
     def get_callback_handler(
         self,
-        trace_name: Optional[str] = None,
-        user_id: Optional[str] = None,
-        session_id: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
-        tags: Optional[list[str]] = None,
+        trace_id: Optional[str] = None,
     ):
         """
         Get a CallbackHandler for LangChain/LangGraph integration.
 
-        This is the v3 recommended approach - all LLM calls are automatically traced.
+        In Langfuse v3, the CallbackHandler constructor only accepts
+        public_key, update_trace, and trace_context.
 
         Args:
-            trace_name: Optional name for the trace
-            user_id: Optional user identifier
-            session_id: Optional session identifier
-            metadata: Additional metadata to attach to the trace
-            tags: Optional tags for the trace
+            trace_id: Optional trace ID to link the handler to an existing trace
 
         Returns:
             CallbackHandler instance if Langfuse is enabled, None otherwise
@@ -214,18 +227,13 @@ class LangfuseTracer:
             return None
 
         try:
-            # Import v3 CallbackHandler (new path)
             from langfuse.langchain import CallbackHandler
 
-            # Create handler with trace metadata
-            # Note: flush settings are now on the client, not the handler
-            handler = CallbackHandler(
-                trace_name=trace_name,
-                user_id=user_id,
-                session_id=session_id,
-                metadata=metadata,
-                tags=tags,
-            )
+            kwargs = {"update_trace": True}
+            if trace_id:
+                kwargs["trace_context"] = {"trace_id": trace_id}
+
+            handler = CallbackHandler(**kwargs)
             return handler
         except Exception as e:
             logger.error(f"Error creating CallbackHandler: {e}")
@@ -241,15 +249,7 @@ class LangfuseTracer:
         tags: Optional[list[str]] = None,
     ):
         """
-        Context manager to wrap LangGraph agent execution with a top-level trace span.
-
-        This follows the Langfuse LangGraph cookbook pattern of wrapping the entire
-        graph invocation in a span for better observability.
-
-        Usage:
-            with tracer.trace_langgraph_agent(name="agentic_rag", ...) as (trace_ctx, handler):
-                result = graph.invoke(input, config={"callbacks": [handler]})
-                trace_ctx.update(output=result)
+        Context manager to wrap LangGraph agent execution with tracing.
 
         Args:
             name: Name for the trace span (e.g., "agentic_rag_graph")
@@ -259,51 +259,57 @@ class LangfuseTracer:
             tags: Optional tags for the trace
 
         Yields:
-            Tuple of (trace_context, callback_handler) for graph execution
+            Tuple of (root_span, callback_handler) for graph execution
         """
         if not self.client:
             # Return no-op context if Langfuse is disabled
             yield (None, None)
             return
 
-        # Create callback handler for LangChain/LangGraph integration
-        # The handler will automatically create traces
-        handler = self.get_callback_handler(
-            trace_name=name,
+        # Create root span as the trace
+        root_span = self.create_trace(
+            name=name,
             user_id=user_id,
             session_id=session_id,
             metadata=metadata,
             tags=tags,
         )
 
-        # In Langfuse v3, the CallbackHandler manages tracing automatically
-        # We just need to return the handler and a placeholder trace context
-        # The actual trace will be created by the handler
-        yield (None, handler)
+        # Create callback handler linked to this trace
+        trace_id = self.get_trace_id(root_span)
+        handler = self.get_callback_handler(trace_id=trace_id)
+
+        try:
+            yield (root_span, handler)
+        finally:
+            if root_span:
+                root_span.end()
+            self.flush()
 
     def get_trace_id(self, trace=None) -> Optional[str]:
         """
-        Get the current trace ID from Langfuse context or trace object.
+        Get the trace ID from a span object or the current context.
+
+        In v3, spans have a trace_id property accessible via the
+        underlying OpenTelemetry span.
 
         Args:
-            trace: Optional trace object (StatefulTraceClient) to get ID from
+            trace: Optional span object to get trace ID from
 
         Returns:
             Trace ID string or None if trace is disabled
         """
         if trace:
-            # StatefulTraceClient stores its ID in the .id attribute
-            if hasattr(trace, "id"):
-                return trace.id
-            # Fallback for span objects which store parent trace ID in .trace_id
+            # v3 LangfuseSpan objects expose trace_id
             if hasattr(trace, "trace_id"):
                 return trace.trace_id
-            
+            if hasattr(trace, "id"):
+                return trace.id
+
         if not self.client:
             return None
 
         try:
-            # Fallback to current context
             trace_id = self.client.get_current_trace_id()
             return trace_id
         except Exception as e:
@@ -318,7 +324,7 @@ class LangfuseTracer:
         comment: Optional[str] = None,
     ) -> bool:
         """
-        Submit user feedback for a trace (following Langfuse cookbook pattern).
+        Submit user feedback for a trace.
 
         Args:
             trace_id: Trace ID from get_trace_id()
@@ -334,7 +340,8 @@ class LangfuseTracer:
             return False
 
         try:
-            self.client.score(
+            # v3 uses create_score() instead of score()
+            self.client.create_score(
                 trace_id=trace_id,
                 name=name,
                 value=score,
@@ -372,19 +379,10 @@ class LangfuseTracer:
         metadata: Optional[Dict[str, Any]] = None,
     ):
         """
-        Start a generation span for LLM calls (following Langfuse cookbook pattern).
+        Start a generation span for LLM calls.
 
-        This creates a generation observation that tracks:
-        - Model name and parameters
-        - Input prompt/messages
-        - Output completion
-        - Token usage
-        - Latency
-
-        Usage:
-            with tracer.start_generation(name="decision_llm", model="llama3.2", input_data=prompt) as gen:
-                response = await llm.generate(...)
-                gen.update(output=response, usage_metadata={...})
+        Note: start_generation() is deprecated in v3 but still functional.
+        It will eventually be replaced with start_observation(as_type='generation').
 
         Args:
             name: Name for this generation (e.g., "decision_llm", "grading_llm")
@@ -400,6 +398,7 @@ class LangfuseTracer:
             yield None
             return
 
+        generation = None
         try:
             generation = self.client.start_generation(
                 name=name,
@@ -411,6 +410,10 @@ class LangfuseTracer:
         except Exception as e:
             logger.error(f"Error creating generation span: {e}")
             yield None
+        finally:
+            if generation:
+                generation.end()
+            self.flush()
 
     @contextmanager
     def start_span(
@@ -420,18 +423,7 @@ class LangfuseTracer:
         metadata: Optional[Dict[str, Any]] = None,
     ):
         """
-        Start a generic span for non-LLM operations (following Langfuse cookbook pattern).
-
-        Use this for operations like:
-        - Document retrieval
-        - Query rewriting logic
-        - Document grading logic
-        - Any other processing step
-
-        Usage:
-            with tracer.start_span(name="retrieve_papers", input_data={"query": q}) as span:
-                docs = retrieve(...)
-                span.update(output={"docs_count": len(docs)})
+        Start a generic span for non-LLM operations.
 
         Args:
             name: Name for this span (e.g., "retrieve_papers", "grade_documents")
@@ -446,6 +438,7 @@ class LangfuseTracer:
             yield None
             return
 
+        span = None
         try:
             span = self.client.start_span(
                 name=name,
@@ -456,6 +449,10 @@ class LangfuseTracer:
         except Exception as e:
             logger.error(f"Error creating span: {e}")
             yield None
+        finally:
+            if span:
+                span.end()
+            self.flush()
 
     def update_generation(
         self,
@@ -486,7 +483,7 @@ class LangfuseTracer:
             if usage_metadata:
                 # Add usage metadata following Langfuse format
                 if "prompt_tokens" in usage_metadata:
-                    update_data["usage"] = {
+                    update_data["usage_details"] = {
                         "input": usage_metadata.get("prompt_tokens", 0),
                         "output": usage_metadata.get("completion_tokens", 0),
                         "total": usage_metadata.get("total_tokens", 0),
@@ -511,7 +508,7 @@ class LangfuseTracer:
         status_message: Optional[str] = None,
     ):
         """
-        Update a span with output and metadata.
+        Update a span with output and metadata (without ending it).
 
         Args:
             span: Span object from start_span()
@@ -536,6 +533,5 @@ class LangfuseTracer:
 
             if update_data:
                 span.update(**update_data)
-            span.end()
         except Exception as e:
             logger.error(f"Error updating span: {e}")

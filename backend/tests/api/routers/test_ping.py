@@ -10,7 +10,7 @@ class TestPingRouter:
     """Test suite for the /health endpoint."""
 
     @pytest.fixture
-    def app(self, mock_opensearch_client, mock_ollama_client, mock_cache_client):
+    def app(self, mock_opensearch_client, mock_groq_client, mock_cache_client):
         """Create a test FastAPI app with mocked services."""
         from fastapi import FastAPI
         from src.routers.ping import router
@@ -24,7 +24,7 @@ class TestPingRouter:
 
         app.state.database = mock_db
         app.state.opensearch_client = mock_opensearch_client
-        app.state.ollama_client = mock_ollama_client
+        app.state.groq_client = mock_groq_client
         app.state.cache_client = mock_cache_client
 
         return app
@@ -42,7 +42,7 @@ class TestPingRouter:
         assert data["status"] == "healthy"
         assert data["services"]["postgresql"]["healthy"] is True
         assert data["services"]["opensearch"]["healthy"] is True
-        assert data["services"]["ollama"]["healthy"] is True
+        assert data["services"]["groq"]["healthy"] is True
         assert data["services"]["redis"]["healthy"] is True
 
     def test_health_check_degraded(self, client, mock_opensearch_client):

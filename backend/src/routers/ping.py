@@ -30,7 +30,7 @@ async def health_check(request: Request):
     """
     Check the health status of all core services.
 
-    Returns connectivity status for PostgreSQL, OpenSearch, and Ollama.
+    Returns connectivity status for PostgreSQL, OpenSearch, and Groq.
     """
     results = {
         "status": "healthy",
@@ -68,16 +68,16 @@ async def health_check(request: Request):
             "healthy": False,
         }
 
-    # Check Ollama
+    # Check Groq API
     try:
-        ollama = request.app.state.ollama_client
-        ollama_healthy = ollama.health_check()
-        results["services"]["ollama"] = {
-            "status": "connected" if ollama_healthy else "disconnected",
-            "healthy": ollama_healthy,
+        groq = request.app.state.groq_client
+        groq_healthy = groq.health_check()
+        results["services"]["groq"] = {
+            "status": "connected" if groq_healthy else "disconnected",
+            "healthy": groq_healthy,
         }
     except Exception as e:
-        results["services"]["ollama"] = {
+        results["services"]["groq"] = {
             "status": f"error: {str(e)}",
             "healthy": False,
         }

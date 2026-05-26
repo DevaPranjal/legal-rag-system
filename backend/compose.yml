@@ -22,7 +22,6 @@ services:
       - .env
     environment:
       - OPENSEARCH__HOST=http://opensearch:9200
-      - OLLAMA_HOST=http://ollama:11434
       - POSTGRES_DATABASE_URL=postgresql+psycopg2://legal_user:legal_password@postgres:5432/legal_db
       - LANGFUSE__HOST=http://langfuse-web:3000
       - LANGFUSE__DEBUG=true
@@ -121,7 +120,6 @@ services:
       # Container hostnames for application services
       - POSTGRES_DATABASE_URL=postgresql+psycopg2://legal_user:legal_password@postgres:5432/legal_db
       - OPENSEARCH__HOST=http://opensearch:9200
-      - OLLAMA_HOST=http://ollama:11434
       - REDIS__HOST=redis
     volumes:
       - ./airflow/dags:/opt/airflow/dags
@@ -138,22 +136,6 @@ services:
       timeout: 10s
       retries: 3
       start_period: 120s
-    networks:
-      - legal-rag-network
-
-  ollama:
-    image: ollama/ollama:0.11.2
-    container_name: legal-rag-ollama
-    ports:
-      - "11434:11434"
-    volumes:
-      - ollama_data:/root/.ollama
-    healthcheck:
-      test: [ "CMD", "ollama", "list" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
     networks:
       - legal-rag-network
 
@@ -376,7 +358,6 @@ services:
 volumes:
   postgres_data:
   opensearch_data:
-  ollama_data:
   airflow_logs:
   clickhouse_data:
   redis_data:

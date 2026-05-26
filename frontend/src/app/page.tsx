@@ -165,6 +165,20 @@ function parseInlineStyles(text: string) {
   });
 }
 
+const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
+const VALID_GROQ_MODELS = new Set([
+  "llama-3.3-70b-versatile",
+  "llama-3.1-8b-instant",
+  "meta-llama/llama-4-scout-17b-16e-instruct",
+  "qwen/qwen3-32b",
+  "custom",
+]);
+
+function validateModel(model: string | undefined): string {
+  if (!model || !VALID_GROQ_MODELS.has(model)) return DEFAULT_GROQ_MODEL;
+  return model;
+}
+
 export default function ChatApp() {
   // Navigation & UI Layout State
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -181,7 +195,7 @@ export default function ChatApp() {
   const [apiBaseUrl, setApiBaseUrl] = useState("/api/v1"); // Proxied through Next.js rewrites by default
   const [backendBaseUrl, setBackendBaseUrl] = useState("http://localhost:8000"); // Actual backend URL
   const [ragMode, setRagMode] = useState<"Standard" | "Agentic">("Standard");
-  const [model, setModel] = useState("llama3.2:1b");
+  const [model, setModel] = useState(DEFAULT_GROQ_MODEL);
   const [customModel, setCustomModel] = useState("");
   const [topK, setTopK] = useState(5);
   const [useHybrid, setUseHybrid] = useState(true);
@@ -255,7 +269,7 @@ export default function ChatApp() {
           setCurrentSessionId(mostRecent.id);
           setMessages(mostRecent.messages);
           setRagMode(mostRecent.ragMode || "Standard");
-          setModel(mostRecent.model || "llama3.2:1b");
+          setModel(validateModel(mostRecent.model));
           setTopK(mostRecent.topK || 5);
           setUseHybrid(mostRecent.useHybrid !== undefined ? mostRecent.useHybrid : true);
         } else {
@@ -315,7 +329,7 @@ export default function ChatApp() {
     setCurrentSessionId(session.id);
     setMessages(session.messages);
     setRagMode(session.ragMode);
-    setModel(session.model);
+    setModel(validateModel(session.model));
     setTopK(session.topK);
     setUseHybrid(session.useHybrid);
     setInput("");
@@ -853,22 +867,23 @@ export default function ChatApp() {
               {/* Model Select */}
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-slate-400 tracking-wider flex items-center gap-1.5">
-                  <Cpu className="h-3 w-3 text-indigo-400" /> OLLAMA LLM MODEL
+                  <Cpu className="h-3 w-3 text-indigo-400" /> GROQ LLM MODEL
                 </label>
                 <select
                   value={model}
                   onChange={(e) => handleModelChange(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-200 py-2 px-3 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs font-medium"
                 >
-                  <option value="llama3.2:1b">Llama 3.2 (1B)</option>
-                  <option value="llama3.2:3b">Llama 3.2 (3B)</option>
-                  <option value="llama3.1:8b">Llama 3.1 (8B)</option>
+                  <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile</option>
+                  <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant</option>
+                  <option value="meta-llama/llama-4-scout-17b-16e-instruct">Llama 4 Scout 17B</option>
+                  <option value="qwen/qwen3-32b">Qwen 3 32B</option>
                   <option value="custom">-- Custom Override --</option>
                 </select>
                 {model === "custom" && (
                   <input
                     type="text"
-                    placeholder="Enter custom Ollama model tag..."
+                    placeholder="Enter custom Groq model ID..."
                     value={customModel}
                     onChange={(e) => setCustomModel(e.target.value)}
                     className="w-full bg-slate-950 border border-slate-800 text-slate-200 py-1.5 px-3 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs mt-1"
@@ -990,7 +1005,7 @@ export default function ChatApp() {
                 </span>
               </div>
               <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">
-                OpenSearch Unified Hybrid Search · Ollama {model === "custom" && customModel ? customModel : model}
+                OpenSearch Unified Hybrid Search · Groq {model === "custom" && customModel ? customModel : model}
               </span>
             </div>
           </div>

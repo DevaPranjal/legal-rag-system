@@ -33,7 +33,7 @@ class HealthResponse(BaseModel):
                 "services": {
                     "postgresql": {"healthy": True, "message": "Connected successfully"},
                     "opensearch": {"healthy": True, "message": "Cluster green"},
-                    "ollama": {"healthy": True, "message": "Model loaded"},
+                    "groq": {"healthy": True, "message": "API reachable"},
                     "redis": {"healthy": True, "message": "Connected"},
                 },
             }

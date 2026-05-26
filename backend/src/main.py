@@ -12,7 +12,7 @@ from src.services.cache.factory import make_cache_client
 from src.services.embeddings.factory import make_embeddings_service
 from src.services.langfuse.factory import make_langfuse_tracer
 from src.services.legal.factory import make_legal_client
-from src.services.ollama.factory import make_ollama_client
+from src.services.groq.factory import make_groq_client
 from src.services.opensearch.factory import make_opensearch_client
 from src.services.pdf_parser.factory import make_pdf_parser_service
 
@@ -66,10 +66,10 @@ async def lifespan(app: FastAPI):
     app.state.legal_client = make_legal_client()
     app.state.pdf_parser = make_pdf_parser_service()
     app.state.embeddings_service = make_embeddings_service()
-    app.state.ollama_client = make_ollama_client()
+    app.state.groq_client = make_groq_client()
     app.state.langfuse_tracer = make_langfuse_tracer()
     app.state.cache_client = make_cache_client(settings)
-    logger.info("Services initialized: Legal client, PDF parser, OpenSearch, Embeddings, Ollama, Langfuse, Cache")
+    logger.info("Services initialized: Legal client, PDF parser, OpenSearch, Embeddings, Groq, Langfuse, Cache")
 
     logger.info("Legal RAG API ready")
     yield
